@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#0b1e3d"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>StrataAI — MBCM</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#0b1e3d;--navy2:#132848;--blue:#1a4a8a;--blue2:#2a5faa;
+  --gold:#c9a84c;--gold2:#e8c96a;
+  --white:#fff;--off:#f5f7fa;
+  --border:rgba(255,255,255,0.08);--card:rgba(255,255,255,0.055);
+  --muted:rgba(255,255,255,0.38);--mid:rgba(255,255,255,0.62);--bright:rgba(255,255,255,0.92);
+  --green:#256e3c;--green-bg:#e6f4ea;
+  --red:#9b2335;--red-bg:#fdecea;
+  --radius:12px;
+}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--navy);color:var(--white);overflow-x:hidden;}
+
+/* ─── Background ─── */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% -10%,rgba(42,95,170,.18) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 50% at 90% 100%,rgba(201,168,76,.07) 0%,transparent 55%),
+    radial-gradient(ellipse 40% 40% at 50% 50%,rgba(26,74,138,.06) 0%,transparent 70%);}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);
+  background-size:52px 52px;}
+
+/* ─── Layout ─── */
+#app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;}
+
+/* ─── Topbar ─── */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 32px;height:60px;position:sticky;top:0;z-index:200;
+  border-bottom:1px solid var(--border);backdrop-filter:blur(14px);
+  background:rgba(11,30,61,.72);
+}
+.logo{display:flex;align-items:center;gap:10px;cursor:pointer;}
+.logo-mark{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,var(--blue),var(--blue2));display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 10px rgba(26,74,138,.45);}
+.logo-name{font-family:'DM Serif Display',serif;font-size:19px;color:var(--white);}
+.logo-name span{color:var(--gold);}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+.topbar-tag{font-size:11px;font-weight:600;letter-spacing:.8px;color:var(--muted);text-transform:uppercase;}
+.settings-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;transition:background .2s;}
+.settings-btn:hover{background:rgba(255,255,255,.1);}
+.back-btn{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mid);cursor:pointer;padding:6px 0;transition:color .2s;}
+.back-btn:hover{color:var(--white);}
+.breadcrumb{display:flex;align-items:center;gap:8px;}
+.breadcrumb-sep{color:var(--border);}
+.breadcrumb-cur{font-size:14px;font-weight:600;color:var(--bright);}
+
+/* ─── Views ─── */
+.view{display:none;flex:1;padding:40px 32px 60px;max-width:1060px;margin:0 auto;width:100%;}
+.view.active{display:block;}
+
+/* ─── Dashboard ─── */
+.page-title{font-family:'DM Serif Display',serif;font-size:32px;letter-spacing:-.3px;line-height:1.1;margin-bottom:6px;}
+.page-title span{color:var(--gold);}
+.page-sub{font-size:14px;color:var(--muted);}
+.stats-row{display:flex;gap:10px;margin:26px 0 36px;flex-wrap:wrap;}
+.stat-chip{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 18px;min-width:120px;}
+.stat-v{font-size:22px;font-weight:700;color:var(--white);line-height:1;}
+.stat-v.gold{color:var(--gold);}
+.stat-l{font-size:10px;color:var(--muted);margin-top:4px;letter-spacing:.4px;text-transform:uppercase;}
+.section-lbl{font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.section-lbl::after{content:'';flex:1;height:1px;background:var(--border);}
+.module-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:36px;}
+.mcard{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px 20px;position:relative;overflow:hidden;cursor:pointer;transition:transform .18s,box-shadow .18s,border-color .18s;}
+.mcard:hover{transform:translateY(-3px);box-shadow:0 12px 36px rgba(0,0,0,.32);}
+.mcard.live{background:rgba(255,255,255,.97);border-color:transparent;box-shadow:0 4px 20px rgba(0,0,0,.22);}
+.mcard.live::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--blue),var(--blue2));}
+.mcard.live:hover{box-shadow:0 12px 36px rgba(0,0,0,.32);}
+.mbadge{position:absolute;top:13px;right:13px;font-size:10px;font-weight:800;letter-spacing:.7px;padding:3px 9px;border-radius:20px;text-transform:uppercase;}
+.mbadge.live-b{background:var(--green-bg);color:var(--green);}
+.mbadge.soon{background:rgba(255,255,255,.06);color:var(--muted);border:1px solid rgba(255,255,255,.1);}
+.micon{width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:14px;}
+.micon.b{background:rgba(26,74,138,.14);}
+.micon.g{background:rgba(37,110,60,.12);}
+.micon.r{background:rgba(155,35,53,.12);}
+.micon.gr{background:rgba(52,120,40,.12);}
+.micon.live-b{background:#e8f0fb;}
+.mtitle{font-size:15px;font-weight:700;margin-bottom:6px;}
+.mtitle.dark{color:#0b1e3d;}
+.mtitle.light{color:var(--bright);}
+.mdesc{font-size:12px;line-height:1.55;}
+.mdesc.dark{color:#6b7280;}
+.mdesc.light{color:var(--muted);}
+.mcta{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--blue);margin-top:14px;}
+.info-bar{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.info-bar-text{font-size:13px;color:var(--muted);line-height:1.5;}
+.info-bar-text strong{color:var(--bright);}
+
+/* ─── Module panels ─── */
+.module-panel{background:rgba(255,255,255,.97);border-radius:16px;padding:32px;box-shadow:0 20px 60px rgba(0,0,0,.3);color:#1a1a1a;}
+.panel-head{display:flex;align-items:center;gap:12px;padding-bottom:22px;margin-bottom:28px;border-bottom:1.5px solid #eef0f4;}
+.panel-icon{font-size:26px;}
+.panel-title{font-size:20px;font-weight:700;color:#0b1e3d;margin-bottom:2px;}
+.panel-sub{font-size:13px;color:#888;}
+
+/* ─── Steps ─── */
+.steps{display:flex;gap:6px;margin-bottom:24px;align-items:center;}
+.step-dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
+.step-dot.done{background:var(--blue);color:#fff;}
+.step-dot.active{background:var(--blue);color:#fff;}
+.step-dot.idle{background:#e8ecf4;color:#aaa;}
+.step-lbl{font-size:12px;color:#aaa;font-weight:400;}
+.step-lbl.active{color:var(--blue);font-weight:600;}
+.step-sep{color:#ddd;font-size:13px;}
+
+/* ─── Form elements ─── */
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field.full{grid-column:1/-1;}
+label{font-size:11px;font-weight:600;color:#555;letter-spacing:.3px;text-transform:uppercase;}
+input,textarea,select{padding:9px 12px;border:1.5px solid #dde3ed;border-radius:7px;font-size:13px;font-family:'DM Sans',sans-serif;color:#222;outline:none;transition:border-color .15s;background:#fff;}
+input:focus,textarea:focus,select:focus{border-color:var(--blue);}
+textarea{resize:vertical;line-height:1.6;}
+
+/* ─── Buttons ─── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 22px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:background .15s,opacity .15s;}
+.btn-primary{background:var(--blue);color:#fff;}
+.btn-primary:hover{background:var(--blue2);}
+.btn-primary:disabled{background:#8aabcf;cursor:default;}
+.btn-ghost{background:#f0f2f6;color:#555;}
+.btn-ghost:hover{background:#e4e8f0;}
+.btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+
+/* ─── Output box ─── */
+.output-box{background:#fafbfd;border:1.5px solid #dde3ed;border-radius:9px;padding:22px 24px;white-space:pre-wrap;font-size:13px;line-height:1.85;font-family:'DM Sans',sans-serif;color:#222;max-height:480px;overflow-y:auto;margin-top:4px;}
+.output-actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.output-label{font-size:13px;font-weight:700;color:#0b1e3d;}
+.output-note{font-size:11px;color:#aaa;margin-top:10px;}
+
+/* ─── Error ─── */
+.err{color:#c0392b;font-size:12px;margin-top:8px;}
+
+/* ─── Loading spinner ─── */
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ─── Settings view ─── */
+.settings-box{background:rgba(255,255,255,.97);border-radius:16px;padding:32px;box-shadow:0 20px 60px rgba(0,0,0,.3);color:#1a1a1a;max-width:540px;}
+.settings-title{font-size:20px;font-weight:700;color:#0b1e3d;margin-bottom:6px;}
+.settings-sub{font-size:13px;color:#888;margin-bottom:28px;line-height:1.5;}
+.api-field{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+.api-field label{font-size:12px;font-weight:600;color:#555;letter-spacing:.3px;}
+.api-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;margin-top:8px;}
+.api-status.ok{color:var(--green);}
+.api-status.none{color:#aaa;}
+.api-hint{font-size:11px;color:#aaa;margin-top:6px;line-height:1.5;}
+
+/* ─── Animations ─── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.mcard{animation:fadeUp .4s ease both;}
+.mcard:nth-child(1){animation-delay:.04s;}.mcard:nth-child(2){animation-delay:.09s;}
+.mcard:nth-child(3){animation-delay:.14s;}.mcard:nth-child(4){animation-delay:.19s;}
+.stat-chip{animation:fadeUp .35s ease both;}
+.stat-chip:nth-child(1){animation-delay:0s;}.stat-chip:nth-child(2){animation-delay:.06s;}
+.stat-chip:nth-child(3){animation-delay:.12s;}.stat-chip:nth-child(4){animation-delay:.17s;}
+
+/* ─── Mobile ─── */
+@media(max-width:600px){
+  .topbar{padding:0 16px;}
+  .view{padding:24px 16px 48px;}
+  .field-grid{grid-template-columns:1fr;}
+  .module-panel{padding:20px 16px;}
+  .stats-row{gap:8px;}
+  .stat-chip{min-width:90px;padding:10px 12px;}
+  .topbar-tag{display:none;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Topbar ── -->
+  <div class="topbar">
+    <div class="logo" onclick="showView('dashboard')">
+      <div class="logo-mark">⚡</div>
+      <div class="logo-name">Strata<span>AI</span></div>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-tag" id="topbar-tag">MBCM Strata Specialists</span>
+      <div class="settings-btn" onclick="showView('settings')" title="Settings">⚙️</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       VIEW: DASHBOARD
+  ══════════════════════════════════════ -->
+  <div class="view active" id="view-dashboard">
+    <div class="page-title">AI Tools <span>Dashboard</span></div>
+    <div class="page-sub">Intelligent tools for Owners Corporation management — Bayswater &amp; Ringwood</div>
+
+    <div class="stats-row">
+      <div class="stat-chip"><div class="stat-v gold">4</div><div class="stat-l">Live modules</div></div>
+      <div class="stat-chip"><div class="stat-v">VIC</div><div class="stat-l">Jurisdiction</div></div>
+      <div class="stat-chip"><div class="stat-v">OCA</div><div class="stat-l">2006 compliant</div></div>
+      <div class="stat-chip"><div class="stat-v" id="api-indicator">—</div><div class="stat-l">API status</div></div>
+    </div>
+
+    <div class="section-lbl">Your Modules</div>
+
+    <div class="module-grid">
+      <div class="mcard live" onclick="showView('agm')">
+        <div class="mbadge live-b">Live</div>
+        <div class="micon live-b">📋</div>
+        <div class="mtitle dark">AGM Minutes</div>
+        <div class="mdesc dark">Paste a PLAUD or Zoom transcript. Get formatted, compliant AGM minutes ready to send.</div>
+        <div class="mcta">Open module →</div>
+      </div>
+      <div class="mcard live" onclick="showView('email')">
+        <div class="mbadge live-b">Live</div>
+        <div class="micon live-b">✉️</div>
+        <div class="mtitle dark">Strata Email Agent</div>
+        <div class="mdesc dark">Paste an owner email. Get triage, priority rating, and a ready-to-send reply.</div>
+        <div class="mcta">Open module →</div>
+      </div>
+      <div class="mcard live" onclick="showView('breach')">
+        <div class="mbadge live-b">Live</div>
+        <div class="micon live-b">⚠️</div>
+        <div class="mtitle dark">Breach Notice Agent</div>
+        <div class="mdesc dark">Enter the breach details. Get a compliant, formal breach notice under the OCA 2006.</div>
+        <div class="mcta">Open module →</div>
+      </div>
+      <div class="mcard live" onclick="showView('garden')">
+        <div class="mbadge live-b">Live</div>
+        <div class="micon live-b">🌿</div>
+        <div class="mtitle dark">Gardening Agent</div>
+        <div class="mdesc dark">Generate owner letters for garden maintenance, overgrowth, and common area obligations.</div>
+        <div class="mcta">Open module →</div>
+      </div>
+    </div>
+
+    <div class="info-bar">
+      <span style="font-size:18px">🏷️</span>
+      <div class="info-bar-text"><strong>White-label ready.</strong> Each module runs independently. Add new modules without affecting existing ones. Contact MBCM Bayswater to discuss licensing for other strata managers.</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       VIEW: AGM MINUTES
+  ══════════════════════════════════════ -->
+  <div class="view" id="view-agm">
+    <div class="module-panel">
+      <div class="panel-head">
+        <div class="panel-icon">📋</div>
+        <div>
+          <div class="panel-title">AGM Minutes Agent</div>
+          <div class="panel-sub">Transcript → compliant, formatted AGM minutes</div>
+        </div>
+      </div>
+
+      <div class="steps" id="agm-steps">
+        <div class="step-dot active" id="agm-s1">1</div>
+        <div class="step-lbl active" id="agm-sl1">Meeting Details</div>
+        <div class="step-sep">›</div>
+        <div class="step-dot idle" id="agm-s2">2</div>
+        <div class="step-lbl" id="agm-sl2">Transcript</div>
+        <div class="step-sep">›</div>
+        <div class="step-dot idle" id="agm-s3">3</div>
+        <div class="step-lbl" id="agm-sl3">Minutes</div>
+      </div>
+
+      <!-- Step 1 -->
+      <div id="agm-step1">
+        <div class="field-grid">
+          <div class="field"><label>Property Address</label><input id="agm-address" placeholder="12 Main Street, Ringwood VIC 3134"/></div>
+          <div class="field"><label>OC Name / Plan No.</label><input id="agm-oc" placeholder="Owners Corporation PS123456T"/></div>
+          <div class="field"><label>Meeting Date</label><input id="agm-date" placeholder="15 May 2025"/></div>
+          <div class="field"><label>Meeting Time</label><input id="agm-time" placeholder="6:30 PM"/></div>
+          <div class="field"><label>Location</label><input id="agm-loc" placeholder="Community Room / Zoom"/></div>
+          <div class="field"><label>Chairperson</label><input id="agm-chair" placeholder="Jane Smith"/></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="agmNext(2)">Next: Add Transcript →</button>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div id="agm-step2" style="display:none">
+        <div class="field">
+          <label>Paste Transcript</label>
+          <textarea id="agm-transcript" rows="14" placeholder="Paste your PLAUD transcript, Zoom transcript, or typed notes here..."></textarea>
+        </div>
+        <div id="agm-err" class="err"></div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" onclick="agmNext(1)">← Back</button>
+          <button class="btn btn-primary" id="agm-gen-btn" onclick="agmGenerate()">Generate Minutes</button>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div id="agm-step3" style="display:none">
+        <div class="output-actions">
+          <span class="output-label">Generated Minutes</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost" onclick="copyOutput('agm-output')">Copy</button>
+            <button class="btn btn-primary" onclick="agmReset()">New Meeting</button>
+          </div>
+        </div>
+        <div class="output-box" id="agm-output"></div>
+        <div class="output-note">Review all items marked [REVIEW NEEDED] before sending. This is a draft only.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       VIEW: STRATA EMAIL AGENT
+  ══════════════════════════════════════ -->
+  <div class="view" id="view-email">
+    <div class="module-panel">
+      <div class="panel-head">
+        <div class="panel-icon">✉️</div>
+        <div>
+          <div class="panel-title">Strata Email Agent</div>
+          <div class="panel-sub">Paste an owner email — get triage, priority, and a ready-to-send reply</div>
+        </div>
+      </div>
+
+      <div id="email-input-section">
+        <div class="field-grid">
+          <div class="field"><label>Property / OC</label><input id="email-property" placeholder="12 Main Street, Ringwood — PS123456T"/></div>
+          <div class="field"><label>Sender Name (if known)</label><input id="email-sender" placeholder="e.g. John Smith, Unit 4"/></div>
+          <div class="field full">
+            <label>Paste the email</label>
+            <textarea id="email-body" rows="10" placeholder="Paste the full owner or resident email here..."></textarea>
+          </div>
+        </div>
+        <div id="email-err" class="err"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="email-gen-btn" onclick="emailGenerate()">Triage &amp; Draft Reply</button>
+        </div>
+      </div>
+
+      <div id="email-output-section" style="display:none">
+        <div class="output-actions">
+          <span class="output-label">Triage &amp; Draft Reply</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost" onclick="copyOutput('email-output')">Copy</button>
+            <button class="btn btn-primary" onclick="emailReset()">New Email</button>
+          </div>
+        </div>
+        <div class="output-box" id="email-output"></div>
+        <div class="output-note">Review the draft before sending. Adjust any property-specific details as needed.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       VIEW: BREACH NOTICE AGENT
+  ══════════════════════════════════════ -->
+  <div class="view" id="view-breach">
+    <div class="module-panel">
+      <div class="panel-head">
+        <div class="panel-icon">⚠️</div>
+        <div>
+          <div class="panel-title">Breach Notice Agent</div>
+          <div class="panel-sub">Enter the details — get a compliant breach notice under the OCA 2006 (Vic)</div>
+        </div>
+      </div>
+
+      <div id="breach-input-section">
+        <div class="field-grid">
+          <div class="field"><label>Property Address</label><input id="breach-address" placeholder="12 Main Street, Ringwood VIC 3134"/></div>
+          <div class="field"><label>OC Name / Plan No.</label><input id="breach-oc" placeholder="Owners Corporation PS123456T"/></div>
+          <div class="field"><label>Lot / Unit No.</label><input id="breach-lot" placeholder="e.g. Lot 4 / Unit 4"/></div>
+          <div class="field"><label>Owner / Occupier Name</label><input id="breach-owner" placeholder="e.g. John Smith"/></div>
+          <div class="field"><label>Date of Breach / Incident</label><input id="breach-date" placeholder="e.g. 3 March 2025"/></div>
+          <div class="field"><label>Breach Type</label>
+            <select id="breach-type">
+              <option value="">Select type...</option>
+              <option>Noise / Nuisance</option>
+              <option>Parking violation</option>
+              <option>Common property damage</option>
+              <option>Unauthorised works</option>
+              <option>Pet / animal breach</option>
+              <option>Waste / rubbish</option>
+              <option>Smoking in common areas</option>
+              <option>Short-term letting (unauthorised)</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="field full"><label>Describe the Breach</label><textarea id="breach-desc" rows="5" placeholder="Describe what occurred, who was involved, and any previous warnings issued..."></textarea></div>
+          <div class="field"><label>Action Required</label><input id="breach-action" placeholder="e.g. Cease immediately, remove vehicle by..."/></div>
+          <div class="field"><label>Response Deadline</label><input id="breach-deadline" placeholder="e.g. 14 days from the date of this notice"/></div>
+        </div>
+        <div id="breach-err" class="err"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="breach-gen-btn" onclick="breachGenerate()">Generate Breach Notice</button>
+        </div>
+      </div>
+
+      <div id="breach-output-section" style="display:none">
+        <div class="output-actions">
+          <span class="output-label">Breach Notice</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost" onclick="copyOutput('breach-output')">Copy</button>
+            <button class="btn btn-primary" onclick="breachReset()">New Notice</button>
+          </div>
+        </div>
+        <div class="output-box" id="breach-output"></div>
+        <div class="output-note">Review all legislative references before issuing. Seek legal advice for serious or repeat breaches.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       VIEW: GARDENING AGENT
+  ══════════════════════════════════════ -->
+  <div class="view" id="view-garden">
+    <div class="module-panel">
+      <div class="panel-head">
+        <div class="panel-icon">🌿</div>
+        <div>
+          <div class="panel-title">Gardening Agent</div>
+          <div class="panel-sub">Generate owner letters for garden maintenance, overgrowth, and landscaping obligations</div>
+        </div>
+      </div>
+
+      <div id="garden-input-section">
+        <div class="field-grid">
+          <div class="field"><label>Property Address</label><input id="garden-address" placeholder="12 Main Street, Ringwood VIC 3134"/></div>
+          <div class="field"><label>OC Name / Plan No.</label><input id="garden-oc" placeholder="Owners Corporation PS123456T"/></div>
+          <div class="field"><label>Lot / Unit No. (if specific)</label><input id="garden-lot" placeholder="e.g. Lot 4 / Unit 4 — or leave blank for all owners"/></div>
+          <div class="field"><label>Owner / Occupier Name</label><input id="garden-owner" placeholder="e.g. All Owners — or specific name"/></div>
+          <div class="field"><label>Letter Type</label>
+            <select id="garden-type">
+              <option value="">Select type...</option>
+              <option>General garden maintenance reminder</option>
+              <option>Overgrowth / encroachment notice</option>
+              <option>Scheduled garden maintenance works</option>
+              <option>Tree pruning / removal notification</option>
+              <option>Garden works — access required</option>
+              <option>Common area garden improvement notice</option>
+              <option>Weed / pest management notice</option>
+              <option>Owner responsibility reminder (private garden)</option>
+            </select>
+          </div>
+          <div class="field"><label>Works Date / Season</label><input id="garden-date" placeholder="e.g. week of 20 March 2025 / Autumn 2025"/></div>
+          <div class="field full"><label>Details / Notes</label><textarea id="garden-desc" rows="5" placeholder="Describe the issue, works planned, areas affected, contractor if known, access requirements, or anything else relevant..."></textarea></div>
+          <div class="field"><label>Action Required (if any)</label><input id="garden-action" placeholder="e.g. Trim hedges to boundary line by..."/></div>
+        </div>
+        <div id="garden-err" class="err"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="garden-gen-btn" onclick="gardenGenerate()">Generate Letter</button>
+        </div>
+      </div>
+
+      <div id="garden-output-section" style="display:none">
+        <div class="output-actions">
+          <span class="output-label">Gardening Letter</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost" onclick="copyOutput('garden-output')">Copy</button>
+            <button class="btn btn-primary" onclick="gardenReset()">New Letter</button>
+          </div>
+        </div>
+        <div class="output-box" id="garden-output"></div>
+        <div class="output-note">Review before sending. Add contractor details, cost estimates, or levy implications if applicable.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       VIEW: SETTINGS
+  ══════════════════════════════════════ -->
+  <div class="view" id="view-settings">
+    <div class="settings-box">
+      <div class="settings-title">Settings</div>
+      <div class="settings-sub">Your API key is stored in your browser only. It is never sent to any server other than Anthropic.</div>
+
+      <div class="api-field">
+        <label>Anthropic API Key</label>
+        <input type="password" id="api-key-input" placeholder="sk-ant-..." style="font-family:monospace;letter-spacing:.5px;"/>
+        <div class="api-hint">Get your key from <strong>console.anthropic.com</strong> → API Keys. Keep it private.</div>
+        <div id="api-key-status" class="api-status none">No key saved</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveApiKey()">Save Key</button>
+        <button class="btn btn-ghost" onclick="clearApiKey()">Clear Key</button>
+      </div>
+
+      <div style="margin-top:28px;padding-top:20px;border-top:1.5px solid #eef0f4;">
+        <div style="font-size:13px;font-weight:700;color:#0b1e3d;margin-bottom:10px;">About StrataAI</div>
+        <div style="font-size:12px;color:#888;line-height:1.7;">
+          Built for MBCM Strata Specialists — Bayswater &amp; Ringwood.<br/>
+          Jurisdiction: Victoria, Australia.<br/>
+          Compliance: Owners Corporations Act 2006 (Vic).<br/>
+          Version 1.0 — 2025
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ─── Navigation ────────────────────────────────────────────
+const views = ['dashboard','agm','email','breach','garden','settings'];
+
+function showView(name) {
+  views.forEach(v => {
+    document.getElementById('view-'+v).classList.remove('active');
+  });
+  document.getElementById('view-'+name).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ─── API Key ───────────────────────────────────────────────
+function getKey() { return localStorage.getItem('strataai_key') || ''; }
+
+function saveApiKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val) { alert('Please enter an API key.'); return; }
+  localStorage.setItem('strataai_key', val);
+  updateKeyStatus();
+  alert('API key saved.');
+}
+
+function clearApiKey() {
+  localStorage.removeItem('strataai_key');
+  document.getElementById('api-key-input').value = '';
+  updateKeyStatus();
+}
+
+function updateKeyStatus() {
+  const key = getKey();
+  const el = document.getElementById('api-key-status');
+  const ind = document.getElementById('api-indicator');
+  if (key) {
+    el.textContent = '✓ Key saved';
+    el.className = 'api-status ok';
+    if (ind) { ind.textContent = '✓'; ind.style.color = '#256e3c'; }
+    document.getElementById('api-key-input').value = key;
+  } else {
+    el.textContent = 'No key saved';
+    el.className = 'api-status none';
+    if (ind) { ind.textContent = '—'; ind.style.color = ''; }
+  }
+}
+
+// ─── API Call ──────────────────────────────────────────────
+async function callClaude(system, userMsg) {
+  const key = getKey();
+  if (!key) throw new Error('No API key set. Go to Settings (⚙️) and add your Anthropic API key.');
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-opus-4-5', max_tokens: 2048, system, messages: [{ role: 'user', content: userMsg }] })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content?.map(b => b.text||'').join('\n') || '';
+}
+
+function setLoading(btnId, loading, label) {
+  const btn = document.getElementById(btnId);
+  if (loading) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Generating...'; }
+  else { btn.disabled = false; btn.textContent = label; }
+}
+
+function copyOutput(id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => alert('Copied to clipboard.'));
+}
+
+// ═══════════════════════════════════════════════════════════
+// AGM MINUTES
+// ═══════════════════════════════════════════════════════════
+const AGM_PROMPT = `You are an expert strata manager assistant for an Owners Corporation in Victoria, Australia.
+
+Format meeting transcripts into professional AGM minutes.
+
+RULES:
+- Title: MINUTES OF ANNUAL GENERAL MEETING
+- Include: property address, OC name/plan, date, time, location, chairperson, attendees, apologies
+- Sections: 1. Quorum 2. Confirmation of Previous Minutes 3. Financial Statements 4. Insurance 5. Maintenance 6. Motions (numbered) 7. General Business 8. Close
+- Each motion: motion number, description, mover, seconder, MOTION CARRIED or MOTION LOST (bold caps)
+- NIL quorum meetings: use INTERIM RESOLUTION — BINDING ON ALL OWNERS AFTER 28 DAYS and add a red notice at the top
+- Tone: formal, third person, past tense
+- No filler, no commentary
+- Flag uncertain items: [REVIEW NEEDED]
+- End: "Meeting closed at [time]. Confirmed as a true record: _________________ Chairperson"
+- Output minutes only. No preamble.`;
+
+function agmNext(step) {
+  document.getElementById('agm-step1').style.display = step===1?'block':'none';
+  document.getElementById('agm-step2').style.display = step===2?'block':'none';
+  document.getElementById('agm-step3').style.display = step===3?'block':'none';
+  ['s1','s2','s3'].forEach((s,i) => {
+    const dot = document.getElementById('agm-'+s);
+    const lbl = document.getElementById('agm-sl'+(i+1));
+    if (i+1 < step) { dot.className='step-dot done'; dot.textContent='✓'; }
+    else if (i+1 === step) { dot.className='step-dot active'; dot.textContent=i+1; lbl.className='step-lbl active'; }
+    else { dot.className='step-dot idle'; dot.textContent=i+1; lbl.className='step-lbl'; }
+  });
+}
+
+async function agmGenerate() {
+  const transcript = document.getElementById('agm-transcript').value.trim();
+  if (!transcript) { document.getElementById('agm-err').textContent='Please paste a transcript.'; return; }
+  document.getElementById('agm-err').textContent='';
+  setLoading('agm-gen-btn', true, 'Generate Minutes');
+  const details = `PROPERTY: ${v('agm-address')||'Not provided'}\nOC: ${v('agm-oc')||'Not provided'}\nDATE: ${v('agm-date')||'Not provided'}\nTIME: ${v('agm-time')||'Not provided'}\nLOCATION: ${v('agm-loc')||'Not provided'}\nCHAIRPERSON: ${v('agm-chair')||'Not provided'}\n\nTRANSCRIPT:\n${transcript}`;
+  try {
+    const out = await callClaude(AGM_PROMPT, details);
+    document.getElementById('agm-output').textContent = out;
+    agmNext(3);
+  } catch(e) { document.getElementById('agm-err').textContent = e.message; }
+  finally { setLoading('agm-gen-btn', false, 'Generate Minutes'); }
+}
+
+function agmReset() {
+  ['agm-address','agm-oc','agm-date','agm-time','agm-loc','agm-chair','agm-transcript'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('agm-output').textContent='';
+  agmNext(1);
+}
+
+// ═══════════════════════════════════════════════════════════
+// STRATA EMAIL AGENT
+// ═══════════════════════════════════════════════════════════
+const EMAIL_PROMPT = `You are an expert strata manager for an Owners Corporation in Victoria, Australia, working at MBCM Strata Specialists.
+
+When given an owner or resident email, respond with TWO sections:
+
+SECTION 1 — TRIAGE
+- Priority: HIGH / MEDIUM / LOW
+- Category: (e.g. Maintenance, Levy, Dispute, Compliance, General Enquiry)
+- Summary: One sentence plain English summary of the issue
+- Recommended action: What should the manager do next?
+- Deadline flag: Any legal or time-sensitive deadline?
+
+SECTION 2 — DRAFT REPLY
+Write a ready-to-send reply email from the strata manager.
+- Professional, clear, lawyer-like tone
+- Short sentences, active voice
+- Address the owner's concern directly
+- Include next steps and any relevant timeframes
+- Never promise outcomes outside the manager's authority
+- No em dashes, no filler, no marketing language
+- Sign off: "Kind regards,\nStrata Manager\nMBCM Strata Specialists"
+
+Separate the two sections clearly with a divider line.`;
+
+async function emailGenerate() {
+  const body = document.getElementById('email-body').value.trim();
+  if (!body) { document.getElementById('email-err').textContent='Please paste an email.'; return; }
+  document.getElementById('email-err').textContent='';
+  setLoading('email-gen-btn', true, 'Triage & Draft Reply');
+  const msg = `PROPERTY: ${v('email-property')||'Not specified'}\nSENDER: ${v('email-sender')||'Not specified'}\n\nEMAIL:\n${body}`;
+  try {
+    const out = await callClaude(EMAIL_PROMPT, msg);
+    document.getElementById('email-output').textContent = out;
+    document.getElementById('email-input-section').style.display='none';
+    document.getElementById('email-output-section').style.display='block';
+  } catch(e) { document.getElementById('email-err').textContent = e.message; }
+  finally { setLoading('email-gen-btn', false, 'Triage & Draft Reply'); }
+}
+
+function emailReset() {
+  ['email-property','email-sender','email-body'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('email-output').textContent='';
+  document.getElementById('email-input-section').style.display='block';
+  document.getElementById('email-output-section').style.display='none';
+}
+
+// ═══════════════════════════════════════════════════════════
+// BREACH NOTICE AGENT
+// ═══════════════════════════════════════════════════════════
+const BREACH_PROMPT = `You are an expert strata manager for an Owners Corporation in Victoria, Australia, working at MBCM Strata Specialists.
+
+Draft a formal breach notice under the Owners Corporations Act 2006 (Vic).
+
+RULES:
+- Formal letterhead format: Date, OC name, property address, lot/unit, owner/occupier name
+- Reference the relevant section of the OCA 2006 or the OC Rules where applicable
+- State the breach clearly and factually — no opinion, no emotion
+- State the required action and deadline
+- State consequences of non-compliance (e.g. further action, VCAT application)
+- Tone: formal, authoritative, lawyer-like
+- No em dashes, no filler
+- Sign off: "Yours faithfully,\nStrata Manager\nMBCM Strata Specialists\nOn behalf of [OC Name]"
+- Output the notice only. No preamble.`;
+
+async function breachGenerate() {
+  const desc = document.getElementById('breach-desc').value.trim();
+  if (!desc) { document.getElementById('breach-err').textContent='Please describe the breach.'; return; }
+  document.getElementById('breach-err').textContent='';
+  setLoading('breach-gen-btn', true, 'Generate Breach Notice');
+  const msg = `PROPERTY: ${v('breach-address')}\nOC: ${v('breach-oc')}\nLOT: ${v('breach-lot')}\nOWNER/OCCUPIER: ${v('breach-owner')}\nDATE OF BREACH: ${v('breach-date')}\nBREACH TYPE: ${v('breach-type')}\nDESCRIPTION: ${desc}\nACTION REQUIRED: ${v('breach-action')}\nDEADLINE: ${v('breach-deadline')}`;
+  try {
+    const out = await callClaude(BREACH_PROMPT, msg);
+    document.getElementById('breach-output').textContent = out;
+    document.getElementById('breach-input-section').style.display='none';
+    document.getElementById('breach-output-section').style.display='block';
+  } catch(e) { document.getElementById('breach-err').textContent = e.message; }
+  finally { setLoading('breach-gen-btn', false, 'Generate Breach Notice'); }
+}
+
+function breachReset() {
+  ['breach-address','breach-oc','breach-lot','breach-owner','breach-date','breach-desc','breach-action','breach-deadline'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('breach-type').value='';
+  document.getElementById('breach-output').textContent='';
+  document.getElementById('breach-input-section').style.display='block';
+  document.getElementById('breach-output-section').style.display='none';
+}
+
+// ═══════════════════════════════════════════════════════════
+// GARDENING AGENT
+// ═══════════════════════════════════════════════════════════
+const GARDEN_PROMPT = `You are an expert strata manager for an Owners Corporation in Victoria, Australia, working at MBCM Strata Specialists.
+
+Draft a professional owner communication regarding garden or landscaping matters.
+
+RULES:
+- Formal letter format: Date, OC name, property address, lot/unit (if specific), owner/occupier name
+- Plain English — suitable for all owners including older residents
+- Clear explanation of the issue or works
+- State what is required from the owner, or what the OC will be doing
+- Include any access requirements, dates, or timelines
+- Reference lot owner obligations under the OCA 2006 or OC Rules where relevant
+- Friendly but professional tone — no threats, no legal language unless a compliance issue
+- No em dashes, no filler, no marketing language
+- Sign off: "Kind regards,\nStrata Manager\nMBCM Strata Specialists\nOn behalf of [OC Name]"
+- Output the letter only. No preamble.`;
+
+async function gardenGenerate() {
+  const type = document.getElementById('garden-type').value;
+  if (!type) { document.getElementById('garden-err').textContent='Please select a letter type.'; return; }
+  document.getElementById('garden-err').textContent='';
+  setLoading('garden-gen-btn', true, 'Generate Letter');
+  const msg = `PROPERTY: ${v('garden-address')}\nOC: ${v('garden-oc')}\nLOT: ${v('garden-lot')||'All owners'}\nOWNER/OCCUPIER: ${v('garden-owner')||'All owners'}\nLETTER TYPE: ${type}\nWORKS DATE: ${v('garden-date')}\nDETAILS: ${v('garden-desc')}\nACTION REQUIRED: ${v('garden-action')}`;
+  try {
+    const out = await callClaude(GARDEN_PROMPT, msg);
+    document.getElementById('garden-output').textContent = out;
+    document.getElementById('garden-input-section').style.display='none';
+    document.getElementById('garden-output-section').style.display='block';
+  } catch(e) { document.getElementById('garden-err').textContent = e.message; }
+  finally { setLoading('garden-gen-btn', false, 'Generate Letter'); }
+}
+
+function gardenReset() {
+  ['garden-address','garden-oc','garden-lot','garden-owner','garden-date','garden-desc','garden-action'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('garden-type').value='';
+  document.getElementById('garden-output').textContent='';
+  document.getElementById('garden-input-section').style.display='block';
+  document.getElementById('garden-output-section').style.display='none';
+}
+
+// ─── Helpers ──────────────────────────────────────────────
+function v(id) { return (document.getElementById(id)||{}).value||''; }
+
+// ─── Init ─────────────────────────────────────────────────
+updateKeyStatus();
+</script>
+</body>
+</html>
